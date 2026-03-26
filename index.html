@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>100일 작전</title>
+<style>
+:root {
+  --bg: #0a0a12;
+  --surface: #12121e;
+  --surface2: #1a1a2e;
+  --border: #ffffff0f;
+  --accent: #7c6aff;
+  --accent2: #a78bfa;
+  --gold: #fbbf24;
+  --green: #34d399;
+  --red: #f87171;
+  --text: #f1f5f9;
+  --text2: #64748b;
+  --text3: #94a3b8;
+  --tab: 58px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, 'Apple SD Gothic Neo', sans-serif; overflow: hidden; }
+#app { display: flex; flex-direction: column; height: 100vh; max-width: 430px; margin: 0 auto; }
+.page { flex: 1; overflow-y: auto; display: none; padding-bottom: calc(var(--tab) + 12px); }
+.page.active { display: block; }
+::-webkit-scrollbar { display: none; }
+
+/* 탭바 */
+.tabbar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; height: var(--tab); background: var(--surface); border-top: 1px solid var(--border); display: flex; z-index: 999; }
+.tb { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; transition: .15s; }
+.tb-i { font-size: 20px; }
+.tb-l { font-size: 10px; color: var(--text2); }
+.tb.on .tb-l { color: var(--accent2); font-weight: 700; }
+
+/* 공통 */
+.pad { padding: 20px 16px 0; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 12px; }
+.label { font-size: 11px; color: var(--text2); letter-spacing: .5px; text-transform: uppercase; margin-bottom: 8px; }
+.divider { height: 1px; background: var(--border); margin: 12px 0; }
+.row { display: flex; align-items: center; justify-content: space-between; }
+.btn { border: none; border-radius: 14px; cursor: pointer; font-family: inherit; font-weight: 700; transition: .15s; }
+.btn:active { transform: scale(0.97); opacity: .85; }
+.btn-full { width: 100%; padding: 16px; font-size: 15px; }
+.btn-accent { background: var(--accent); color: #fff; }
+.btn-surface { background: var(--surface2); color: var(--text3); border: 1px solid var(--border); }
+.btn-green { background: var(--green); color: #0a0a12; }
+
+/* 토스트 */
+.toast { position: fixed; bottom: calc(var(--tab) + 14px); left: 50%; transform: translateX(-50%) translateY(10px); background: #1e293b; color: var(--text); padding: 10px 22px; border-radius: 99px; font-size: 13px; font-weight: 600; opacity: 0; transition: .25s; z-index: 9999; pointer-events: none; white-space: nowrap; border: 1px solid var(--border); }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* 온보딩 */
+#onboard { position: fixed; inset: 0; background: var(--bg); z-index: 9998; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 24px; text-align: center; max-width: 430px; margin: 0 auto; }
+.ob-title { font-size: 28px; font-weight: 900; color: var(--text); margin-bottom: 8px; }
+.ob-sub { font-size: 15px; color: var(--text3); margin-bottom: 36px; line-height: 1.6; }
+.ob-form { width: 100%; text-align: left; }
+.ob-label { font-size: 13px; color: var(--text3); margin-bottom: 6px; }
+.ob-input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-size: 16px; padding: 14px 16px; margin-bottom: 16px; font-family: inherit; outline: none; }
+.ob-input:focus { border-color: var(--accent); }
+#onboard.hidden { display: none; }
+
+/* ===== 홈 ===== */
+.timer-hero { background: linear-gradient(160deg, #12121e 0%, #1a1030 100%); border-radius: 24px; margin: 16px 16px 12px; padding: 32px 20px 28px; text-align: center; border: 1px solid var(--border); position: relative; overflow: hidden; }
+.timer-hero::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 60% 30%, #7c6aff18 0%, transparent 60%); pointer-events: none; }
+.t-label { font-size: 12px; color: var(--text2); letter-spacing: 2px; margin-bottom: 14px; }
+.t-main { font-size: 72px; font-weight: 900; line-height: 1; color: var(--text); letter-spacing: -3px; }
+.t-main span { color: var(--accent2); }
+.t-unit { font-size: 13px; color: var(--text2); margin-top: 4px; letter-spacing: 1px; }
+.t-hms { font-size: 18px; color: var(--text3); margin-top: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.t-progress { margin-top: 20px; }
+.t-prog-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+.t-prog-bar { height: 6px; background: #ffffff0a; border-radius: 99px; overflow: hidden; }
+.t-prog-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 99px; transition: width .8s ease; }
+
+/* 서약 버튼 */
+.pledge-wrap { margin: 0 16px 12px; }
+.pledge-btn { width: 100%; padding: 18px; border-radius: 18px; border: none; font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit; transition: .2s; }
+.pledge-btn.todo { background: linear-gradient(135deg, var(--accent), #a78bfa); color: #fff; box-shadow: 0 8px 24px #7c6aff33; }
+.pledge-btn.done { background: var(--surface); border: 1px solid var(--green); color: var(--green); }
+.pledge-btn:active { transform: scale(0.97); }
+
+/* 스탯 */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 0 16px 12px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 10px; text-align: center; }
+.stat-n { font-size: 22px; font-weight: 800; color: var(--gold); }
+.stat-u { font-size: 10px; color: var(--text2); margin-top: 3px; line-height: 1.3; }
+
+/* 건강 타임라인 */
+.timeline { margin: 0 16px 12px; }
+.tl-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.tl-item:last-child { border-bottom: none; }
+.tl-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+.tl-dot.done { background: var(--green); }
+.tl-dot.active { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+.tl-dot.upcoming { background: var(--border); }
+.tl-day { font-size: 12px; color: var(--text2); width: 36px; flex-shrink: 0; }
+.tl-text { font-size: 13px; color: var(--text3); line-height: 1.4; flex: 1; }
+.tl-text.done { color: var(--green); }
+.tl-text.active { color: var(--gold); font-weight: 600; }
+
+/* 마일스톤 */
+.milestones { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 12px; scrollbar-width: none; }
+.milestone { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; text-align: center; flex-shrink: 0; min-width: 70px; }
+.milestone.unlocked { border-color: var(--gold); background: #fbbf2410; }
+.ms-icon { font-size: 22px; }
+.ms-day { font-size: 11px; color: var(--text2); margin-top: 4px; }
+.ms-day.unlocked { color: var(--gold); font-weight: 700; }
+
+/* ===== 긴급/갈망 ===== */
+.urge-section { margin: 0 16px 12px; }
+.urge-btn { width: 100%; background: #f8717115; border: 1px solid var(--red); color: var(--red); border-radius: 16px; padding: 16px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; transition: .15s; }
+.urge-btn:active { background: #f8717125; }
+.urge-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; display: none; }
+.urge-panel.show { display: block; }
+.urge-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 14px; }
+.urge-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.urge-tool { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 10px; text-align: center; cursor: pointer; transition: .15s; }
+.urge-tool:active { transform: scale(0.96); }
+.urge-tool-i { font-size: 24px; margin-bottom: 4px; }
+.urge-tool-l { font-size: 12px; color: var(--text3); }
+.breathe-box { text-align: center; padding: 20px 0; display: none; }
+.breathe-circle { width: 100px; height: 100px; border-radius: 50%; background: var(--accent); margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #fff; transition: transform 4s ease-in-out; }
+.breathe-circle.expand { transform: scale(1.4); }
+.breathe-text { font-size: 16px; color: var(--text3); }
+
+/* ===== X 피드 ===== */
+.feed-cats { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 0; scrollbar-width: none; margin-bottom: 10px; }
+.fc { background: var(--surface); border: 1px solid var(--border); border-radius: 99px; padding: 8px 16px; font-size: 12px; color: var(--text2); white-space: nowrap; cursor: pointer; flex-shrink: 0; transition: .15s; }
+.fc.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.feed-preview-card { margin: 0 16px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+.feed-author { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.feed-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; color: #fff; }
+.feed-name { font-size: 14px; font-weight: 700; }
+.feed-handle { font-size: 12px; color: var(--text2); }
+.feed-body { font-size: 15px; line-height: 1.7; color: var(--text); white-space: pre-wrap; word-break: keep-all; min-height: 80px; }
+.feed-char { font-size: 11px; color: var(--text2); text-align: right; margin-top: 10px; }
+.feed-input-wrap { margin: 0 16px 12px; }
+.feed-textarea { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; color: var(--text); font-size: 14px; padding: 14px; resize: none; outline: none; font-family: inherit; line-height: 1.6; }
+.feed-textarea:focus { border-color: var(--accent); }
+.btn-x { width: 100%; background: #1d9bf0; color: #fff; border: none; border-radius: 14px; padding: 16px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; transition: .15s; margin: 0 0 8px; display: block; }
+.btn-x:active { transform: scale(0.97); opacity: .9; }
+
+/* 설정 */
+.setting-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.setting-row:last-child { border-bottom: none; }
+.setting-label { font-size: 14px; color: var(--text); }
+.setting-val { font-size: 13px; color: var(--text2); }
+.setting-input { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 14px; padding: 8px 12px; width: 120px; font-family: inherit; outline: none; text-align: right; }
+.setting-input:focus { border-color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 온보딩 -->
+  <div id="onboard">
+    <div class="ob-title">100일 작전</div>
+    <div class="ob-sub">오늘부터 시작합니다.<br>딱 두 가지만 알려주세요.</div>
+    <div class="ob-form">
+      <div class="ob-label">시작일</div>
+      <input class="ob-input" type="date" id="ob-date" value="2026-04-01">
+      <div class="ob-label">하루 평균 주류비 (원)</div>
+      <input class="ob-input" type="number" id="ob-cost" value="30000" placeholder="예: 30000">
+      <div class="ob-label">X 핸들 (선택)</div>
+      <input class="ob-input" type="text" id="ob-handle" placeholder="@아이디" maxlength="20">
+      <button class="btn btn-accent btn-full" onclick="startApp()" style="margin-top:8px;">시작하기</button>
+    </div>
+  </div>
+
+  <!-- 홈 -->
+  <div class="page active" id="page-home">
+
+    <!-- 타이머 히어로 -->
+    <div class="timer-hero">
+      <div class="t-label">금주 100일 작전</div>
+      <div class="t-main"><span id="t-day">0</span></div>
+      <div class="t-unit">일째</div>
+      <div class="t-hms" id="t-hms">00:00:00</div>
+      <div class="t-progress">
+        <div class="t-prog-row"><span>목표까지</span><span id="t-pct">0%</span></div>
+        <div class="t-prog-bar"><div class="t-prog-fill" id="t-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- 서약 -->
+    <div class="pledge-wrap">
+      <button class="pledge-btn" id="pledge-btn" onclick="doPledge()"></button>
+    </div>
+
+    <!-- 스탯 -->
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-n" id="stat-save">0</div>
+        <div class="stat-u">절약금액<br>(만원)</div>
+      </div>
+      <div class="stat">
+        <div class="stat-n" id="stat-cal">0</div>
+        <div class="stat-u">절약칼로리<br>(kcal)</div>
+      </div>
+      <div class="stat">
+        <div class="stat-n" id="stat-drink">0</div>
+        <div class="stat-u">안마신<br>음료(병)</div>
+      </div>
+    </div>
+
+    <!-- 마일스톤 -->
+    <div class="milestones" id="milestones"></div>
+
+    <!-- 긴급 갈망 -->
+    <div class="urge-section">
+      <button class="urge-btn" onclick="toggleUrge()">지금 마시고 싶다 — 긴급 도구</button>
+      <div class="urge-panel" id="urge-panel" style="margin-top:8px;">
+        <div class="urge-title">갈망은 파도입니다. 15분만 버티면 지나갑니다.</div>
+        <div class="urge-tools">
+          <div class="urge-tool" onclick="startBreathe()">
+            <div class="urge-tool-i">🫁</div>
+            <div class="urge-tool-l">4-7-8 호흡</div>
+          </div>
+          <div class="urge-tool" onclick="showUrgeWrite()">
+            <div class="urge-tool-i">✍️</div>
+            <div class="urge-tool-l">지금 느낌 쓰기</div>
+          </div>
+          <div class="urge-tool" onclick="showMilestone()">
+            <div class="urge-tool-i">🏆</div>
+            <div class="urge-tool-l">지금까지 한 것</div>
+          </div>
+          <div class="urge-tool" onclick="showWhyWrite()">
+            <div class="urge-tool-i">💬</div>
+            <div class="urge-tool-l">왜 시작했나</div>
+          </div>
+        </div>
+        <div class="breathe-box" id="breathe-box">
+          <div class="breathe-circle" id="breathe-circle">들이쉬기</div>
+          <div class="breathe-text" id="breathe-text">코로 천천히 4초</div>
+        </div>
+        <div id="urge-write-box" style="display:none; margin-top:12px;">
+          <textarea class="feed-textarea" id="urge-text" rows="3" placeholder="지금 어떤 마음인지 솔직하게..."></textarea>
+          <button class="btn btn-surface btn-full" style="margin-top:8px;" onclick="saveUrge()">저장하고 닫기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 건강 회복 타임라인 -->
+    <div class="card timeline" style="margin: 0 16px 12px;">
+      <div class="label">몸의 회복 타임라인</div>
+      <div id="timeline"></div>
+    </div>
+
+  </div>
+
+  <!-- 기록/X피드 -->
+  <div class="page" id="page-feed">
+    <div style="padding: 20px 16px 10px;">
+      <div style="font-size:17px; font-weight:800; margin-bottom:4px;">X 피드 만들기</div>
+      <div style="font-size:13px; color:var(--text2);">카테고리 선택 → 한 줄 입력 → 복사</div>
+    </div>
+
+    <!-- 카테고리 -->
+    <div class="feed-cats" id="feed-cats"></div>
+
+    <!-- 힌트 -->
+    <div style="margin: 8px 16px 10px; font-size:13px; color:var(--text2); min-height:18px;" id="feed-hint"></div>
+
+    <!-- 입력 -->
+    <div class="feed-input-wrap">
+      <textarea class="feed-textarea" id="feed-input" rows="3" placeholder="오늘 있었던 일을 짧게..."></textarea>
+    </div>
+
+    <!-- 미리보기 -->
+    <div class="feed-preview-card">
+      <div class="feed-author">
+        <div class="feed-avatar" id="feed-avatar">빈</div>
+        <div>
+          <div class="feed-name" id="feed-name-disp">빛날빈</div>
+          <div class="feed-handle" id="feed-handle-disp">@jungbinyim81</div>
+        </div>
+      </div>
+      <div class="feed-body" id="feed-body">카테고리와 내용을 입력하면 피드가 자동으로 생성됩니다.</div>
+      <div class="feed-char" id="feed-char"></div>
+    </div>
+
+    <div style="padding: 0 16px 8px;">
+      <button class="btn-x" onclick="copyFeed()">X에 복사하기</button>
+      <button class="btn btn-surface btn-full" onclick="saveRecord()">기록에 저장</button>
+    </div>
+  </div>
+
+  <!-- 설정 -->
+  <div class="page" id="page-settings">
+    <div style="padding: 20px 16px 10px;">
+      <div style="font-size:17px; font-weight:800;">설정</div>
+    </div>
+    <div class="card" style="margin: 0 16px 12px;">
+      <div class="setting-row">
+        <div class="setting-label">시작일</div>
+        <input class="setting-input" type="date" id="set-date" onchange="updateSetting('startDate', this.value)">
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">하루 평균 주류비</div>
+        <input class="setting-input" type="number" id="set-cost" onchange="updateSetting('dailyCost', this.value)" placeholder="원">
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">X 핸들</div>
+        <input class="setting-input" type="text" id="set-handle" onchange="updateSetting('handle', this.value)" placeholder="@아이디">
+      </div>
+    </div>
+
+    <div class="card" style="margin: 0 16px 12px;">
+      <div class="label">최근 기록</div>
+      <div id="log-list"><div style="color:var(--text2); font-size:13px; text-align:center; padding:16px;">기록이 없어요.</div></div>
+    </div>
+
+    <div style="padding: 0 16px 8px;">
+      <button class="btn btn-surface btn-full" onclick="resetAll()" style="color:var(--red); border-color:var(--red)50;">처음부터 다시 시작</button>
+    </div>
+  </div>
+
+  <!-- 탭바 -->
+  <div class="tabbar">
+    <div class="tb on" id="tab-home" onclick="go('home')">
+      <div class="tb-i">⏱</div>
+      <div class="tb-l">타이머</div>
+    </div>
+    <div class="tb" id="tab-feed" onclick="go('feed')">
+      <div class="tb-i">𝕏</div>
+      <div class="tb-l">피드</div>
+    </div>
+    <div class="tb" id="tab-settings" onclick="go('settings')">
+      <div class="tb-i">☰</div>
+      <div class="tb-l">기록/설정</div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== 설정 =====
+const MILESTONES = [
+  { day: 1, icon: '🌱', label: '1일' },
+  { day: 3, icon: '💧', label: '3일' },
+  { day: 7, icon: '⭐', label: '7일' },
+  { day: 14, icon: '🔥', label: '14일' },
+  { day: 30, icon: '🥈', label: '30일' },
+  { day: 50, icon: '🥇', label: '50일' },
+  { day: 100, icon: '👑', label: '100일' },
+];
+
+const HEALTH = [
+  { day: 1,   text: '혈압·혈당 안정, 심장 부담 감소' },
+  { day: 3,   text: '수면 깊이 개선, 수분 균형 회복' },
+  { day: 7,   text: '간 기능 회복 시작, 피부 수분 증가' },
+  { day: 14,  text: '면역력 향상, 집중력 눈에 띄게 개선' },
+  { day: 30,  text: '간 지방 감소, 체중·혈압 정상화' },
+  { day: 60,  text: '인지 기능 회복, 불안·우울 감소' },
+  { day: 100, text: '간 손상 상당 부분 회복, 암 위험 감소' },
+];
+
+const CATS = [
+  { icon: '⏱', name: 'D-day',     hint: '오늘 하루 어땠나요? 짧게 한 줄로.',
+    tmpl: (d, t) => `금주 ${d}일째.\n\n${t}\n\n#100일작전 #금주챌린지 #D${d}` },
+  { icon: '🌅', name: '아침변화',  hint: '오늘 아침 컨디션을 어제와 비교해보면?',
+    tmpl: (d, t) => `[금주 ${d}일째 — 아침]\n\n${t}\n\n술 없는 아침은 다르다.\n\n#100일작전 #금주효과` },
+  { icon: '⚡', name: '유혹중계',  hint: '오늘 마시고 싶었던 순간, 솔직하게.',
+    tmpl: (d, t) => `[유혹 중계 — ${d}일차]\n\n${t}\n\n그래도 안 마셨다.\n\n#100일작전 #버팀` },
+  { icon: '💰', name: '절약',      hint: `지금까지 절약한 금액을 공유해보세요.`,
+    tmpl: (d, t) => `[${d}일째 절약 가계부]\n\n${t}\n\n#100일작전 #금주재테크` },
+  { icon: '💪', name: '몸변화',    hint: '피부, 수면, 체중 등 몸의 변화 기록.',
+    tmpl: (d, t) => `[금주 ${d}일째 — 신체 변화]\n\n${t}\n\n#100일작전 #금주효과` },
+  { icon: '📝', name: '멘탈일기',  hint: '오늘 든 생각, 느낌을 자유롭게.',
+    tmpl: (d, t) => `[${d}일째 멘탈 일기]\n\n${t}\n\n#100일작전 #자기성찰` },
+  { icon: '😬', name: '실패직전',  hint: '가장 마시고 싶었던 순간.',
+    tmpl: (d, t) => `[실패 직전 — ${d}일째]\n\n${t}\n\n버텼다.\n\n#100일작전 #의지` },
+  { icon: '✉️', name: '100일편지', hint: '100일 후 나에게 한 줄 편지.',
+    tmpl: (d, t) => `[100일 후 나에게 — ${d}일째]\n\n${t}\n\n#100일작전 #100일후` },
+];
+
+// ===== 상태 =====
+let cfg = {};
+let selCat = 0;
+let breatheTimer = null;
+
+function load() { try { return JSON.parse(localStorage.getItem('cfg100') || '{}'); } catch { return {}; } }
+function save() { localStorage.setItem('cfg100', JSON.stringify(cfg)); }
+function getLogs() { try { return JSON.parse(localStorage.getItem('log100') || '[]'); } catch { return []; } }
+function saveLogs(l) { localStorage.setItem('log100', JSON.stringify(l)); }
+
+function getDays() {
+  if (!cfg.startDate) return 0;
+  const start = new Date(cfg.startDate + 'T00:00:00');
+  const now = new Date();
+  const diff = Math.floor((now - start) / 86400000);
+  return diff < 0 ? 0 : diff + 1;
+}
+
+function getSeconds() {
+  if (!cfg.startDate) return 0;
+  const start = new Date(cfg.startDate + 'T00:00:00');
+  return Math.max(0, Math.floor((new Date() - start) / 1000));
+}
+
+function fmtHMS(sec) {
+  const h = Math.floor(sec / 3600) % 24;
+  const m = Math.floor(sec / 60) % 60;
+  const s = sec % 60;
+  return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+}
+
+function toast(msg, dur = 2000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ===== 온보딩 =====
+function startApp() {
+  const d = document.getElementById('ob-date').value;
+  const c = parseInt(document.getElementById('ob-cost').value) || 30000;
+  const h = document.getElementById('ob-handle').value.trim() || '@jungbinyim81';
+  if (!d) { toast('시작일을 선택해주세요'); return; }
+  cfg = { startDate: d, dailyCost: c, handle: h, pledgeDate: '' };
+  save();
+  document.getElementById('onboard').classList.add('hidden');
+  initApp();
+}
+
+// ===== 초기화 =====
+function initApp() {
+  if (!cfg.startDate) { document.getElementById('onboard').classList.remove('hidden'); return; }
+  document.getElementById('onboard').classList.add('hidden');
+  renderHome();
+  renderFeedTab();
+  renderSettings();
+  setInterval(() => { if (document.getElementById('page-home').classList.contains('active')) renderTimer(); }, 1000);
+}
+
+// ===== 탭 =====
+function go(tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tb').forEach(b => b.classList.remove('on'));
+  document.getElementById('page-' + tab).classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('on');
+  if (tab === 'settings') renderSettings();
+  if (tab === 'home') renderHome();
+}
+
+// ===== 홈 =====
+function renderHome() {
+  renderTimer();
+  renderPledge();
+  renderStats();
+  renderMilestones();
+  renderTimeline();
+}
+
+function renderTimer() {
+  const day = getDays();
+  const sec = getSeconds();
+  const pct = Math.min(Math.round(day / 100 * 100), 100);
+  document.getElementById('t-day').textContent = day;
+  document.getElementById('t-hms').textContent = fmtHMS(sec);
+  document.getElementById('t-pct').textContent = pct + '%';
+  document.getElementById('t-fill').style.width = pct + '%';
+}
+
+function renderPledge() {
+  const today = new Date().toISOString().slice(0, 10);
+  const done = cfg.pledgeDate === today;
+  const btn = document.getElementById('pledge-btn');
+  btn.className = 'pledge-btn ' + (done ? 'done' : 'todo');
+  btn.textContent = done ? '✓  오늘 서약 완료' : '오늘 하루 안 마시겠습니다';
+}
+
+function doPledge() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (cfg.pledgeDate === today) { toast('오늘 서약은 이미 완료했어요'); return; }
+  cfg.pledgeDate = today;
+  save();
+  renderPledge();
+  toast('오늘 서약 완료. 수고했어요.');
+}
+
+function renderStats() {
+  const day = getDays();
+  const cost = cfg.dailyCost || 30000;
+  const saved = Math.round(day * cost / 10000);
+  const cal = Math.round(day * 600);       // 소주 1병 기준 약 600kcal
+  const drinks = Math.round(day * 1.5);    // 하루 평균 1.5병 추정
+  document.getElementById('stat-save').textContent = saved.toLocaleString();
+  document.getElementById('stat-cal').textContent = (cal >= 1000 ? (cal / 1000).toFixed(1) + 'k' : cal);
+  document.getElementById('stat-drink').textContent = drinks;
+}
+
+function renderMilestones() {
+  const day = getDays();
+  const el = document.getElementById('milestones');
+  el.innerHTML = MILESTONES.map(m => {
+    const unlocked = day >= m.day;
+    return `<div class="milestone ${unlocked ? 'unlocked' : ''}">
+      <div class="ms-icon">${m.icon}</div>
+      <div class="ms-day ${unlocked ? 'unlocked' : ''}">${m.label}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderTimeline() {
+  const day = getDays();
+  const el = document.getElementById('timeline');
+  el.innerHTML = HEALTH.map(h => {
+    const done = day > h.day;
+    const active = day === h.day || (day > 0 && h.day <= day + 1 && !done);
+    const status = done ? 'done' : (active ? 'active' : 'upcoming');
+    return `<div class="tl-item">
+      <div class="tl-dot ${status}"></div>
+      <div class="tl-day" style="color:${done?'var(--green)':active?'var(--gold)':'var(--text2)'}">${h.day}일</div>
+      <div class="tl-text ${status}">${h.text}</div>
+    </div>`;
+  }).join('');
+}
+
+// ===== 갈망 도구 =====
+function toggleUrge() {
+  const p = document.getElementById('urge-panel');
+  p.classList.toggle('show');
+}
+
+function startBreathe() {
+  const box = document.getElementById('breathe-box');
+  box.style.display = 'block';
+  const circle = document.getElementById('breathe-circle');
+  const text = document.getElementById('breathe-text');
+  const steps = [
+    { label: '들이쉬기', sub: '코로 4초', dur: 4000, expand: true },
+    { label: '참기', sub: '7초 멈춤', dur: 7000, expand: true },
+    { label: '내쉬기', sub: '입으로 8초', dur: 8000, expand: false },
+  ];
+  let i = 0;
+  function next() {
+    const s = steps[i % steps.length];
+    circle.textContent = s.label;
+    text.textContent = s.sub;
+    circle.style.transition = `transform ${s.dur/1000}s ease-in-out`;
+    circle.style.transform = s.expand ? 'scale(1.35)' : 'scale(1)';
+    i++;
+    breatheTimer = setTimeout(next, s.dur);
+  }
+  if (breatheTimer) clearTimeout(breatheTimer);
+  next();
+}
+
+function showUrgeWrite() {
+  document.getElementById('urge-write-box').style.display = 'block';
+}
+
+function saveUrge() {
+  const t = document.getElementById('urge-text').value.trim();
+  if (t) {
+    const logs = getLogs();
+    logs.unshift({ cat: '갈망기록', text: t, ts: new Date().toISOString(), day: getDays() });
+    saveLogs(logs);
+  }
+  document.getElementById('urge-write-box').style.display = 'none';
+  document.getElementById('urge-panel').classList.remove('show');
+  if (breatheTimer) clearTimeout(breatheTimer);
+  toast('기록됐어요. 잘 버텼습니다.');
+}
+
+function showMilestone() {
+  const day = getDays();
+  const unlocked = MILESTONES.filter(m => day >= m.day);
+  toast(unlocked.length ? `지금까지 ${unlocked.map(m=>m.label).join(', ')} 달성!` : '시작이 반입니다!');
+}
+
+function showWhyWrite() {
+  const why = localStorage.getItem('why100') || '';
+  const input = prompt('왜 시작했나요? 지금의 각오를 한 줄로:', why);
+  if (input !== null) { localStorage.setItem('why100', input); toast('저장됐어요.'); }
+}
+
+// ===== 피드 =====
+function renderFeedTab() {
+  const el = document.getElementById('feed-cats');
+  el.innerHTML = CATS.map((c, i) => `<div class="fc ${i===selCat?'on':''}" onclick="selFeedCat(${i})">${c.icon} ${c.name}</div>`).join('');
+  updateFeedPreview();
+  document.getElementById('feed-handle-disp').textContent = cfg.handle || '@jungbinyim81';
+  const h = (cfg.handle || '@jungbinyim81').replace('@', '');
+  document.getElementById('feed-avatar').textContent = h.slice(0, 1).toUpperCase();
+  document.getElementById('feed-name-disp').textContent = '빛날빈';
+}
+
+function selFeedCat(i) {
+  selCat = i;
+  document.querySelectorAll('.fc').forEach((el, idx) => el.classList.toggle('on', idx === i));
+  document.getElementById('feed-hint').textContent = CATS[i].hint;
+  updateFeedPreview();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('feed-input').addEventListener('input', updateFeedPreview);
+  document.getElementById('feed-hint').textContent = CATS[0].hint;
+});
+
+function updateFeedPreview() {
+  const input = document.getElementById('feed-input').value.trim();
+  const day = getDays();
+  const cat = CATS[selCat];
+  const body = document.getElementById('feed-body');
+  const charEl = document.getElementById('feed-char');
+  if (!input) {
+    body.textContent = '내용을 입력하면 자동 완성됩니다.';
+    charEl.textContent = '';
+    return;
+  }
+  const text = cat.tmpl(`D+${day}`, input);
+  body.textContent = text;
+  const len = text.length;
+  charEl.textContent = `${len}자`;
+  charEl.style.color = len > 280 ? 'var(--red)' : 'var(--text2)';
+}
+
+function copyFeed() {
+  const text = document.getElementById('feed-body').textContent;
+  if (!text || text.includes('내용을 입력')) { toast('내용을 먼저 입력해주세요'); return; }
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => toast('복사 완료. X에 붙여넣기 하세요.'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast('복사 완료.');
+  }
+}
+
+function saveRecord() {
+  const input = document.getElementById('feed-input').value.trim();
+  if (!input) { toast('내용을 입력해주세요'); return; }
+  const logs = getLogs();
+  logs.unshift({ cat: CATS[selCat].name, text: input, ts: new Date().toISOString(), day: getDays() });
+  saveLogs(logs);
+  document.getElementById('feed-input').value = '';
+  updateFeedPreview();
+  toast('기록 저장 완료');
+}
+
+// ===== 설정 =====
+function renderSettings() {
+  document.getElementById('set-date').value = cfg.startDate || '';
+  document.getElementById('set-cost').value = cfg.dailyCost || 30000;
+  document.getElementById('set-handle').value = cfg.handle || '';
+  // 로그
+  const logs = getLogs();
+  const el = document.getElementById('log-list');
+  if (!logs.length) { el.innerHTML = '<div style="color:var(--text2);font-size:13px;text-align:center;padding:12px;">기록이 없어요.</div>'; return; }
+  el.innerHTML = logs.slice(0, 20).map(l => {
+    const d = new Date(l.ts);
+    const fmt = `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    return `<div style="padding:10px 0;border-bottom:1px solid var(--border);">
+      <div style="font-size:11px;color:var(--accent2);margin-bottom:3px;">${l.cat} · D+${l.day} · ${fmt}</div>
+      <div style="font-size:13px;color:var(--text3);">${l.text.slice(0,60)}${l.text.length>60?'…':''}</div>
+    </div>`;
+  }).join('');
+}
+
+function updateSetting(key, val) {
+  cfg[key] = key === 'dailyCost' ? parseInt(val) || 30000 : val;
+  save();
+  renderFeedTab();
+  toast('설정 저장됨');
+}
+
+function resetAll() {
+  if (!confirm('정말 처음부터 다시 시작할까요? 모든 기록이 삭제됩니다.')) return;
+  localStorage.clear();
+  location.reload();
+}
+
+// ===== 부트 =====
+cfg = load();
+if (cfg.startDate) {
+  document.getElementById('onboard').classList.add('hidden');
+  initApp();
+} else {
+  // 온보딩 기본값 오늘 날짜
+  document.getElementById('ob-date').value = '2026-04-01';
+}
+</script>
+</body>
+</html>
